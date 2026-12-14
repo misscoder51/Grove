@@ -1,0 +1,610 @@
+// Grove — Production PostgreSQL Prisma Schema (Prisma 7.10.1)
+// Canonical authority: DATABASE_AUDIT_FINAL_V4.md + post-V4 targeted corrections
+// Note: PostgreSQL-only CHECK constraints are documented in PRISMA_SCHEMA_NOTES.md
+// and MUST be applied via custom SQL in Prisma migrations.
+
+generator client {
+  provider        = "prisma-client"
+  output          = "./generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum VisibilityLevel {
+  EVERYONE
+  FRIENDS_ONLY
+  NOBODY
+}
+
+enum TimerMode {
+  POMODORO
+  STOPWATCH
+  COUNTDOWN
+}
+
+enum SessionStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  SUPERSEDED
+  QUARANTINED
+  CANCELLED
+  ABANDONED
+}
+
+enum SessionEventType {
+  STARTED
+  PAUSED
+  RESUMED
+  BREAK_STARTED
+  BREAK_ENDED
+  COMPLETED
+  CANCELLED
+  ABANDONED
+}
+
+enum GoalPeriod {
+  DAILY
+  WEEKLY
+}
+
+enum GoalStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum RoomType {
+  ONE_TO_ONE
+  GROUP
+}
+
+enum GroupRole {
+  OWNER
+  MEMBER
+}
+
+enum NotificationType {
+  FRIEND_REQUEST
+  FRIEND_ACCEPTED
+  SESSION_INVITE
+  GOAL_REMINDER
+  STREAK_WARNING
+  WEEKLY_REPORT
+  SYSTEM
+}
+
+enum DevicePlatform {
+  IOS
+  ANDROID
+  WEB
+}
+
+enum MoodValue {
+  DRAINED
+  LOW
+  STEADY
+  GOOD
+  ENERGIZED
+}
+
+// ============================================================================
+// BETTER AUTH CORE MODELS (Identity Source of Truth)
+// ============================================================================
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  deletedAt     DateTime? @db.Timestamptz(6) // Better Auth user.additionalFields extension for 30-day soft-delete grace
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(6)
+
+  // Better Auth relations
+  sessions Session[]
+  accounts Account[]
+
+  // Grove application relations
+  profile                 Profile?
+  activityTypes           ActivityType[]
+  focusSessions           FocusSession[]
+  sessionDailySplits      SessionDailySplit[]
+  goals                   Goal[]
+  dailyContributions      DailyContribution[]
+  friendshipsAsUser1      Friendship[]             @relation("FriendshipUser1")
+  friendshipsAsUser2      Friendship[]             @relation("FriendshipUser2")
+  friendshipActions       Friendship[]             @relation("FriendshipActionUser")
+  blocksInitiated         Block[]                  @relation("BlockerUser")
+  blocksReceived          Block[]                  @relation("BlockedUser")
+  groupsCreated           Group[]                  @relation("GroupCreator")
+  groupMemberships        GroupMembership[]
+  roomsCreated            Room[]                   @relation("RoomCreator")
+  roomParticipations      RoomParticipation[]
+  chatMessagesSent        ChatMessage[]            @relation("ChatMessageSender")
+  notifications           Notification[]
+  notificationPreferences NotificationPreference[]
+  moodEntries             MoodEntry[]
+  waterEntries            WaterEntry[]
+  weeklyReports           WeeklyReport[]
+  devices                 Device[]
+  auditLogs               AuditLog[]
+
+  @@index([deletedAt])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime @db.Timestamptz(6)
+  token     String   @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+  ipAddress String?
+  userAgent String?
+  userId    String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(6)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(6)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id
+  identifier String
+  value      String
+  expiresAt  DateTime  @db.Timestamptz(6)
+  createdAt  DateTime? @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime? @updatedAt @db.Timestamptz(6)
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ============================================================================
+// USER PROFILE & DEVICES
+// ============================================================================
+
+model Profile {
+  id                    String          @id @default(uuid()) @db.Uuid
+  userId                String          @unique
+  displayName           String
+  avatarUrl             String?
+  timezone              String          @default("UTC")
+  waterDailyTarget      Int             @default(8)
+  pomodoroDuration      Int             @default(1500)
+  pomodoroBreak         Int             @default(300)
+  pomodoroLongBreak     Int             @default(900)
+  focusDetectionEnabled Boolean         @default(false)
+  onboardingCompleted   Boolean         @default(false)
+  currentStreak         Int             @default(0) // DERIVED from DailyContribution
+  longestStreak         Int             @default(0) // DERIVED from DailyContribution
+  privacyActivityStatus VisibilityLevel @default(FRIENDS_ONLY)
+  privacyContributions  VisibilityLevel @default(FRIENDS_ONLY)
+  privacyStreak         VisibilityLevel @default(FRIENDS_ONLY)
+  quietHoursEnabled     Boolean         @default(false)
+  quietHoursStart       DateTime?       @db.Time(6)
+  quietHoursEnd         DateTime?       @db.Time(6)
+  createdAt             DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime        @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Device {
+  id           String         @id @default(uuid()) @db.Uuid // Client-generated UUID v4 supported for offline identity
+  userId       String
+  platform     DevicePlatform
+  pushToken    String?
+  deviceName   String?
+  appVersion   String?
+  lastActiveAt DateTime       @default(now()) @db.Timestamptz(6)
+  revokedAt    DateTime?      @db.Timestamptz(6) // Soft-revocation preserves permanent device identity for FocusSession
+  createdAt    DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(6)
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  focusSessions FocusSession[]
+
+  @@unique([id, userId]) // Composite key target so FocusSession enforces device ownership (FocusSession.userId == Device.userId)
+  @@unique([userId, pushToken], map: "Device_userId_pushToken_key", where: { pushToken: { not: null } })
+  @@index([userId])
+  @@index([userId, revokedAt])
+}
+
+// ============================================================================
+// ACTIVITIES, FOCUS SESSIONS & EVENTS
+// ============================================================================
+
+model ActivityType {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String? // NULL = global built-in activity type; non-NULL = user custom activity
+  name       String
+  icon       String   @default("default")
+  isArchived Boolean  @default(false)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+
+  user          User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  focusSessions FocusSession[]
+  goals         Goal[]
+
+  @@unique([userId, name], map: "ActivityType_userId_name_key", where: { userId: { not: null } })
+  @@unique([name], map: "ActivityType_builtin_name_key", where: { userId: null })
+  @@index([userId, isArchived])
+}
+
+model FocusSession {
+  id                    String        @id @default(uuid()) @db.Uuid // Client-generated UUID v4 supported for offline creation
+  userId                String
+  activityTypeId        String        @db.Uuid
+  activityName          String // SNAPSHOT of activity label at session start
+  timerMode             TimerMode
+  targetDurationSeconds Int?
+  status                SessionStatus @default(ACTIVE)
+  roomId                String?       @db.Uuid
+  goalId                String?       @db.Uuid
+  deviceId              String        @db.Uuid // Required permanent device identity; Restrict prevents deleting referenced devices
+  startedAt             DateTime      @db.Timestamptz(6)
+  completedAt           DateTime?     @db.Timestamptz(6)
+  supersededAt          DateTime?     @db.Timestamptz(6) // Server-authoritative cutoff when another device takes control
+  totalFocusedSeconds   Int           @default(0) // DERIVED from SessionEvent + supersededAt boundary
+  clientTimezone        String // IANA timezone at session start
+  createdAt             DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime      @updatedAt @db.Timestamptz(6)
+
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activityType ActivityType        @relation(fields: [activityTypeId], references: [id], onDelete: Restrict)
+  room         Room?               @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  goal         Goal?               @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  device       Device              @relation(fields: [deviceId, userId], references: [id, userId], onDelete: Restrict)
+  events       SessionEvent[]
+  dailySplits  SessionDailySplit[]
+  moodEntries  MoodEntry[]
+
+  @@unique([id, userId]) // Composite key target so SessionDailySplit enforces userId == FocusSession.userId
+  @@index([userId, startedAt])
+  @@index([userId, activityTypeId, startedAt])
+  @@index([userId, status])
+  @@index([activityTypeId])
+  @@index([roomId])
+  @@index([goalId])
+  @@index([deviceId, userId])
+}
+
+model SessionEvent {
+  id              String           @id @default(uuid()) @db.Uuid // Client-generated UUID v4 (event identity / retry idempotency)
+  sessionId       String           @db.Uuid
+  eventType       SessionEventType
+  sequenceNumber  Int // Monotonic per-session index starting at 1 (ordering source of truth)
+  clientTimestamp DateTime         @db.Timestamptz(6) // Client UTC timestamp (elapsed-duration source of truth)
+  createdAt       DateTime         @default(now()) @db.Timestamptz(6) // Server receipt timestamp
+
+  session FocusSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, sequenceNumber])
+  @@index([sessionId, clientTimestamp])
+  @@index([sessionId, createdAt])
+}
+
+// ============================================================================
+// PROJECTIONS: SPLITS, CONTRIBUTIONS & GOALS
+// ============================================================================
+
+model SessionDailySplit {
+  id            String   @id @default(uuid()) @db.Uuid
+  sessionId     String   @db.Uuid
+  userId        String // Denormalized intentionally (V4); enforced to match FocusSession.userId via composite FK
+  date          DateTime @db.Date // Calendar date in session's clientTimezone
+  activeSeconds Int
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(6)
+
+  session FocusSession @relation(fields: [sessionId, userId], references: [id, userId], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, date])
+  @@index([userId, date])
+  @@index([sessionId, userId])
+}
+
+model DailyContribution {
+  id                  String   @id @default(uuid()) @db.Uuid
+  userId              String
+  date                DateTime @db.Date // Calendar date in user's timezone
+  totalFocusedSeconds Int      @default(0) // DERIVED from SUM(SessionDailySplit.activeSeconds)
+  goalCompleted       Boolean  @default(false) // DERIVED
+  sessionsCount       Int      @default(0) // DERIVED from COUNT(SessionDailySplit)
+  createdAt           DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+}
+
+model Goal {
+  id                    String     @id @default(uuid()) @db.Uuid // Client-generated UUID v4 supported
+  userId                String
+  activityTypeId        String     @db.Uuid
+  period                GoalPeriod
+  targetDurationSeconds Int
+  startDate             DateTime   @db.Date
+  endDate               DateTime   @db.Date
+  status                GoalStatus @default(ACTIVE)
+  completedAt           DateTime?  @db.Timestamptz(6)
+  deletedAt             DateTime?  @db.Timestamptz(6) // Tombstone required for offline delete sync
+  createdAt             DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime   @updatedAt @db.Timestamptz(6)
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activityType  ActivityType   @relation(fields: [activityTypeId], references: [id], onDelete: Restrict)
+  focusSessions FocusSession[]
+
+  @@index([userId, period, startDate])
+  @@index([userId, status, endDate])
+  @@index([userId, updatedAt])
+  @@index([activityTypeId])
+}
+
+// ============================================================================
+// SOCIAL: FRIENDSHIPS, BLOCKS, GROUPS, ROOMS & CHAT
+// ============================================================================
+
+model Friendship {
+  id           String           @id @default(uuid()) @db.Uuid
+  userId1      String // Canonical smaller ID: CHECK (userId1 < userId2) via SQL migration
+  userId2      String // Canonical larger ID
+  status       FriendshipStatus @default(PENDING)
+  actionUserId String // User who initiated current status; CHECK (actionUserId IN (userId1, userId2))
+  createdAt    DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime         @updatedAt @db.Timestamptz(6)
+
+  user1      User @relation("FriendshipUser1", fields: [userId1], references: [id], onDelete: Cascade)
+  user2      User @relation("FriendshipUser2", fields: [userId2], references: [id], onDelete: Cascade)
+  actionUser User @relation("FriendshipActionUser", fields: [actionUserId], references: [id], onDelete: Cascade)
+
+  @@unique([userId1, userId2])
+  @@index([userId1, status])
+  @@index([userId2, status])
+  @@index([actionUserId])
+}
+
+model Block {
+  id        String   @id @default(uuid()) @db.Uuid
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  blocker User @relation("BlockerUser", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("BlockedUser", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+model Group {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  createdBy   String? // Nullable so original creator deletion preserves group via SetNull
+  maxMembers  Int       @default(12)
+  deletedAt   DateTime? @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(6)
+
+  creator     User?             @relation("GroupCreator", fields: [createdBy], references: [id], onDelete: SetNull)
+  memberships GroupMembership[]
+  rooms       Room[]
+
+  @@index([createdBy])
+  @@index([deletedAt])
+}
+
+model GroupMembership {
+  id       String    @id @default(uuid()) @db.Uuid
+  groupId  String    @db.Uuid
+  userId   String
+  role     GroupRole @default(MEMBER)
+  joinedAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId], map: "GroupMembership_single_owner_idx", where: { role: "OWNER" })
+  @@unique([groupId, userId])
+  @@index([userId])
+}
+
+model Room {
+  id        String    @id @default(uuid()) @db.Uuid
+  type      RoomType
+  groupId   String?   @db.Uuid // Non-null for GROUP rooms; null for ONE_TO_ONE
+  createdBy String? // Nullable so user deletion preserves shared room history via SetNull
+  closedAt  DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  group          Group?              @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  creator        User?               @relation("RoomCreator", fields: [createdBy], references: [id], onDelete: SetNull)
+  participations RoomParticipation[]
+  chatMessages   ChatMessage[]
+  focusSessions  FocusSession[]
+
+  @@unique([groupId], map: "Room_active_group_idx", where: { closedAt: null, groupId: { not: null } })
+  @@index([groupId, closedAt])
+  @@index([createdBy])
+}
+
+model RoomParticipation {
+  id       String    @id @default(uuid()) @db.Uuid
+  roomId   String    @db.Uuid
+  userId   String
+  joinedAt DateTime  @default(now()) @db.Timestamptz(6)
+  leftAt   DateTime? @db.Timestamptz(6)
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([roomId], map: "RoomParticipation_active_room_idx", where: { leftAt: null })
+  @@index([roomId, leftAt])
+  @@index([userId, joinedAt])
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid()) @db.Uuid
+  roomId    String   @db.Uuid
+  senderId  String
+  content   String // Max 280 characters enforced via SQL CHECK constraint
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  room   Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  sender User @relation("ChatMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, createdAt])
+  @@index([createdAt])
+  @@index([senderId])
+}
+
+// ============================================================================
+// NOTIFICATIONS
+// ============================================================================
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String
+  type      NotificationType
+  title     String
+  body      String
+  data      Json?
+  read      Boolean          @default(false)
+  readAt    DateTime?        @db.Timestamptz(6)
+  deletedAt DateTime?        @db.Timestamptz(6)
+  createdAt DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime         @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read, createdAt])
+  @@index([userId, type, createdAt])
+  @@index([userId, updatedAt])
+}
+
+model NotificationPreference {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String
+  type      NotificationType
+  enabled   Boolean          @default(true)
+  createdAt DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime         @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type])
+}
+
+// ============================================================================
+// WELLNESS, REPORTS & AUDIT
+// ============================================================================
+
+model MoodEntry {
+  id        String    @id @default(uuid()) @db.Uuid // Client-generated UUID v4 supported
+  userId    String
+  value     MoodValue
+  sessionId String?   @db.Uuid
+  date      DateTime  @db.Date
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session FocusSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, date])
+  @@index([sessionId])
+}
+
+model WaterEntry {
+  id        String    @id @default(uuid()) @db.Uuid // Client-generated UUID v4 supported
+  userId    String
+  amountMl  Int       @default(250)
+  date      DateTime  @db.Date
+  deletedAt DateTime? @db.Timestamptz(6) // Tombstone required for offline undo/delete sync
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+  @@index([userId, updatedAt])
+}
+
+model WeeklyReport {
+  id                         String    @id @default(uuid()) @db.Uuid
+  userId                     String
+  weekStartDate              DateTime  @db.Date // ISO 8601 Monday
+  weekEndDate                DateTime  @db.Date // ISO 8601 Sunday
+  totalFocusedSeconds        Int
+  previousWeekFocusedSeconds Int
+  sessionsCompleted          Int
+  goalsCompleted             Int
+  totalGoals                 Int
+  streakAtEndOfWeek          Int
+  bestDayDate                DateTime? @db.Date
+  bestDayFocusedSeconds      Int       @default(0)
+  createdAt                  DateTime  @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, weekStartDate])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String? // Nullable + SetNull so deleted accounts retain security audit history without FK violation
+  action     String
+  targetType String?
+  targetId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}

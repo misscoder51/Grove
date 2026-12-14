@@ -1,0 +1,23 @@
+{
+  "name": "grove-database-schema",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Grove PostgreSQL Prisma schema validation and client generation package",
+  "scripts": {
+    "prisma:format": "prisma format",
+    "prisma:validate": "prisma validate",
+    "prisma:generate": "prisma generate"
+  },
+  "dependencies": {
+    "@better-auth/prisma-adapter": "1.7.29",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "better-auth": "1.7.29",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "dotenv": "18.0.10",
+    "prisma": "7.10.1"
+  }
+}

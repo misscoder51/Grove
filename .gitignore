@@ -1,0 +1,73 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Environment variables (commit .env.example only)
+.env
+.env.*
+!.env.example
+
+# Private keys & credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.jks
+*.keystore
+*firebase-adminsdk*.json
+service-account*.json
+credentials*.json
+
+# Generated artifacts that should be recreated
+generated/
+coverage/
+.nyc_output/
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+.turbo/
+.expo/
+*.tsbuildinfo
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.tmp
+*.temp
+.cache/
+
+# Database dumps & local database volumes (preserve prisma/migrations/**/migration.sql)
+*.dump
+*.pgdump
+*.sql.gz
+*.sql.bak
+dump*.sql
+backup*.sql
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+pgdata/
+postgres-data/
+redis-data/
+data/postgres/
+data/redis/
+
+# IDE & OS files
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
