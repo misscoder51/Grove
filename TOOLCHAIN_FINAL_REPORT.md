@@ -1,17 +1,17 @@
-# Grove — Prisma 7 Toolchain Correction Report
+﻿# Grove — Prisma 7 Toolchain Correction Report
 
-**Date:** December 2026  
-**Package Manifest:** [package.json](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/package.json)  
-**Lockfile:** [package-lock.json](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/package-lock.json)  
-**Prisma Config:** [prisma.config.ts](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/prisma.config.ts)  
-**Prisma Schema:** [schema.prisma](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/schema.prisma) *(unchanged)*
+**Date:** December 2026
+**Package Manifest:** [package.json](./package.json)
+**Lockfile:** [package-lock.json](./package-lock.json)
+**Prisma Config:** [prisma.config.ts](./prisma.config.ts)
+**Prisma Schema:** [schema.prisma](./schema.prisma) *(unchanged)*
 
 ---
 
 ## 1. Corrections Applied
 
 1. **ESM Module Configuration (`package.json`):**
-   - Added `"type": "module"` to root [package.json](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/package.json) for Prisma 7's ESM configuration (`prisma.config.ts` and generated ESM TypeScript client).
+   - Added `"type": "module"` to root [package.json](./package.json) for Prisma 7's ESM configuration (`prisma.config.ts` and generated ESM TypeScript client).
 2. **Direct `pg` Runtime Dependency (`package.json`):**
    - Added `"pg": "8.23.1"` directly under `"dependencies"` (matching the exact installed version previously resolved transitively through `@prisma/adapter-pg@7.10.1` and `better-auth@1.7.29`).
 3. **Preserved Pinned Versions:**
@@ -52,7 +52,7 @@ npm install
 ```
 - **Exit Code:** `0`
 - **Observed Output:** `up to date in 3s` (with `npm warn allow-scripts` notice for `prisma@7.10.1` and `@prisma/engines@7.10.1`).
-- **Verified in [package-lock.json](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/package-lock.json):** Root `dependencies` now explicitly pins `"pg": "8.23.1"` alongside `@better-auth/prisma-adapter@1.7.29`, `@prisma/adapter-pg@7.10.1`, `@prisma/client@7.10.1`, and `better-auth@1.7.29`.
+- **Verified in [package-lock.json](./package-lock.json):** Root `dependencies` now explicitly pins `"pg": "8.23.1"` alongside `@better-auth/prisma-adapter@1.7.29`, `@prisma/adapter-pg@7.10.1`, `@prisma/client@7.10.1`, and `better-auth@1.7.29`.
 
 ### 2.3 Dependency Tree Verification (`npm ls`)
 ```powershell
@@ -84,4 +84,4 @@ npm ls prisma @prisma/client @prisma/adapter-pg better-auth @better-auth/prisma-
 | `prisma validate` | `0` | `Loaded Prisma config from prisma.config.ts. Prisma schema loaded from schema.prisma. The schema at schema.prisma is valid 🚀` |
 | `prisma generate` | `0` | `Loaded Prisma config from prisma.config.ts. Prisma schema loaded from schema.prisma. ✔ Generated Prisma Client (7.10.1) to .\generated\prisma in 884ms` |
 
-- **ESM Confirmation:** All three Prisma CLI invocations loaded [prisma.config.ts](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/prisma.config.ts) under `"type": "module"` without ESM/CJS loader errors and regenerated [generated/prisma/client.ts](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/generated/prisma/client.ts).
+- **ESM Confirmation:** All three Prisma CLI invocations loaded [prisma.config.ts](./prisma.config.ts) under `"type": "module"` without ESM/CJS loader errors and regenerated [generated/prisma/client.ts](./generated/prisma/client.ts).

@@ -1,9 +1,9 @@
-# Grove — Prisma Schema Validation Report
+﻿# Grove — Prisma Schema Validation Report
 
-**Date:** December 2026  
-**Prisma Schema:** [schema.prisma](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/schema.prisma)  
-**Prisma Config:** [prisma.config.ts](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/prisma.config.ts)  
-**Package Manifest:** [package.json](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/package.json)
+**Date:** December 2026
+**Prisma Schema:** [schema.prisma](./schema.prisma)
+**Prisma Config:** [prisma.config.ts](./prisma.config.ts)
+**Package Manifest:** [package.json](./package.json)
 
 ---
 
@@ -89,6 +89,6 @@ npm install
 
 ## 4. Unresolved Issues & Non-Executed Checks
 
-1. **No Live PostgreSQL Migration Execution (`prisma migrate deploy` / `prisma migrate dev`):** No PostgreSQL / Neon database instance is running or configured in `.env` in this workspace yet. Therefore, live SQL execution of the schema and the raw SQL `CHECK` constraints in [PRISMA_SCHEMA_NOTES.md](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/PRISMA_SCHEMA_NOTES.md) was not executed against PostgreSQL.
+1. **No Live PostgreSQL Migration Execution (`prisma migrate deploy` / `prisma migrate dev`):** No PostgreSQL / Neon database instance is running or configured in `.env` in this workspace yet. Therefore, live SQL execution of the schema and the raw SQL `CHECK` constraints in [PRISMA_SCHEMA_NOTES.md](./PRISMA_SCHEMA_NOTES.md) was not executed against PostgreSQL.
 2. **No `prisma generate` Execution Needed Yet:** `prisma generate` was not run because no backend/API package exists yet (`node_modules` and `package.json` were installed solely to pin Prisma 7 and validate `schema.prisma`).
 3. **`npm` Install Script Warning (`allow-scripts`):** `npm 11.17.0` logged a notice for `prisma@7.10.1` and `@prisma/engines@7.10.1` install scripts, though the Windows schema engine binary was present and executed cleanly.

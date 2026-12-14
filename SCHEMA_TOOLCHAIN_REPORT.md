@@ -1,10 +1,10 @@
-# Grove — Prisma Client Generation & Toolchain Verification Report
+﻿# Grove — Prisma Client Generation & Toolchain Verification Report
 
-**Date:** December 2026  
-**Prisma Schema:** [schema.prisma](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/schema.prisma)  
-**Prisma Config:** [prisma.config.ts](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/prisma.config.ts)  
-**Package Manifest:** [package.json](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/package.json)  
-**Lockfile:** [package-lock.json](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/package-lock.json)
+**Date:** December 2026
+**Prisma Schema:** [schema.prisma](./schema.prisma)
+**Prisma Config:** [prisma.config.ts](./prisma.config.ts)
+**Package Manifest:** [package.json](./package.json)
+**Lockfile:** [package-lock.json](./package-lock.json)
 
 ---
 
@@ -15,7 +15,7 @@ Executed:
 ```powershell
 npm ls prisma @prisma/client better-auth @better-auth/prisma-adapter dotenv @prisma/adapter-pg pg --depth=1
 ```
-**Exit Code:** `0`  
+**Exit Code:** `0`
 **Installed Tree:**
 - `prisma@7.10.1` (Prisma 8 is **not** used)
 - `@prisma/client@7.10.1`
@@ -44,9 +44,9 @@ npm ls prisma @prisma/client better-auth @better-auth/prisma-adapter dotenv @pri
 
 ## 2. `prisma.config.ts` Verification
 
-Verified [prisma.config.ts](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/prisma.config.ts):
+Verified [prisma.config.ts](./prisma.config.ts):
 - Imports `"dotenv/config"` and `defineConfig` from `"prisma/config"`.
-- `schema`: `"schema.prisma"` (resolves to [schema.prisma](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/schema.prisma)).
+- `schema`: `"schema.prisma"` (resolves to [schema.prisma](./schema.prisma)).
 - `migrations.path`: `"prisma/migrations"` (ready for Prisma Migrate once a PostgreSQL instance is provisioned).
 - `datasource.url`: `process.env.DIRECT_DATABASE_URL ?? process.env.DATABASE_URL ?? ""`
   - **Environment-variable strategy preserved:** Prisma 7 removed `url` and `directUrl` from `schema.prisma` and `prisma.config.ts` only accepts a single `datasource.url`. Pointing `prisma.config.ts` to `DIRECT_DATABASE_URL` first (with `DATABASE_URL` fallback) satisfies Neon's requirement that CLI migrations use an unpooled direct connection while runtime `PrismaPg` uses the pooled `DATABASE_URL`. The `""` fallback lets offline CLI commands (`prisma format`, `prisma validate`, `prisma generate`) run before a live database is provisioned.
@@ -70,7 +70,7 @@ Executed after final schema alignment:
 
 ### Generated Prisma Client Verification
 Verified at `.\generated\prisma`:
-- Entrypoint: [generated/prisma/client.ts](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/generated/prisma/client.ts)
+- Entrypoint: [generated/prisma/client.ts](./generated/prisma/client.ts)
 - Supporting files present: `browser.ts`, `commonInputTypes.ts`, `enums.ts`, `models.ts`, `internal/class.ts`, `internal/prismaNamespace.ts`, `internal/prismaNamespaceBrowser.ts`, and all 25 typed model files under `generated/prisma/models/*.ts` (including `User.ts`, `Session.ts`, `Account.ts`, `Verification.ts`, `Device.ts`, `FocusSession.ts`, `SessionDailySplit.ts`, etc.).
 - Added `.gitignore` (`node_modules/`, `generated/`, `.env`) so generated dependency and client artifacts are not committed unnecessarily.
 
@@ -90,7 +90,7 @@ Inspected first-party Better Auth source in `node_modules/@better-auth/core/src/
 
 ### Relation Name Fix Applied (`User.authSessions` -> `User.sessions`)
 - **Finding:** Inspecting `@better-auth/prisma-adapter/dist/index.mjs` (`getJoinKeyName`, lines 86–100) showed that when Better Auth executes joined queries from `user` to `session`, it computes the Prisma relation property name dynamically as `sessions` (`getModelName("session").toLowerCase() + "s"`), and `accounts` for `Account`.
-- **Fix Applied:** Renamed `User.authSessions` to `User.sessions` in [schema.prisma](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/schema.prisma) and re-ran `prisma format`, `prisma validate`, and `prisma generate` (all exit `0`). Verified `User` relations now match `sessions` and `accounts`, and `Session.user` / `Account.user` match `user`.
+- **Fix Applied:** Renamed `User.authSessions` to `User.sessions` in [schema.prisma](./schema.prisma) and re-ran `prisma format`, `prisma validate`, and `prisma generate` (all exit `0`). Verified `User` relations now match `sessions` and `accounts`, and `Session.user` / `Account.user` match `user`.
 
 ### Required Better Auth Custom-Field Configuration (`User.deletedAt`)
 - `User.deletedAt` (`DateTime? @db.Timestamptz(6)`) is a Grove extension supporting the 72-hour account-deletion grace period and 30-day hard-deletion schedule (`DATABASE_DESIGN.md` §1, §20).
@@ -112,5 +112,5 @@ Inspected first-party Better Auth source in `node_modules/@better-auth/core/src/
 
 ## 5. Remaining Blockers
 
-1. **No Live PostgreSQL / Neon Instance Provisioned:** `prisma migrate dev` / `prisma migrate deploy` were intentionally **not** run. Once Neon PostgreSQL is provisioned and `DIRECT_DATABASE_URL` is configured, create the initial migration (`prisma migrate dev --create-only`) and append the raw SQL `CHECK` constraints documented in [PRISMA_SCHEMA_NOTES.md](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/PRISMA_SCHEMA_NOTES.md) §5 before applying.
+1. **No Live PostgreSQL / Neon Instance Provisioned:** `prisma migrate dev` / `prisma migrate deploy` were intentionally **not** run. Once Neon PostgreSQL is provisioned and `DIRECT_DATABASE_URL` is configured, create the initial migration (`prisma migrate dev --create-only`) and append the raw SQL `CHECK` constraints documented in [PRISMA_SCHEMA_NOTES.md](./PRISMA_SCHEMA_NOTES.md) §5 before applying.
 2. **`npm install` Script Notice:** `npm 11.17.0` logged `npm warn allow-scripts` for `prisma@7.10.1` and `@prisma/engines@7.10.1`, though `schema-engine-windows.exe` resolved and ran without error for `format`, `validate`, `generate`, and `migrate diff`.

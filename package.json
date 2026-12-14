@@ -1,23 +1,31 @@
 {
-  "name": "grove-database-schema",
+  "name": "grove",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Grove PostgreSQL Prisma schema validation and client generation package",
+  "packageManager": "npm@11.17.0",
+  "description": "Grove — Real-time accountability platform monorepo",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "prisma:format": "prisma format",
-    "prisma:validate": "prisma validate",
-    "prisma:generate": "prisma generate"
-  },
-  "dependencies": {
-    "@better-auth/prisma-adapter": "1.7.29",
-    "@prisma/adapter-pg": "7.10.1",
-    "@prisma/client": "7.10.1",
-    "better-auth": "1.7.29",
-    "pg": "8.23.1"
+    "dev": "turbo dev",
+    "dev:local": "node scripts/dev-local.mjs",
+    "build": "turbo build",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
+    "db:format": "npm --workspace=@grove/database run db:format",
+    "db:validate": "npm --workspace=@grove/database run db:validate",
+    "db:generate": "npm --workspace=@grove/database run db:generate",
+    "db:migrate:dev": "npm --workspace=@grove/database run db:migrate:dev",
+    "db:migrate:deploy": "npm --workspace=@grove/database run db:migrate:deploy",
+    "db:local": "node scripts/local-pg-server.mjs"
   },
   "devDependencies": {
+    "@prisma/dev": "0.24.17",
     "dotenv": "18.0.10",
-    "prisma": "7.10.1"
+    "turbo": "2.11.14",
+    "typescript": "5.9.3"
   }
 }

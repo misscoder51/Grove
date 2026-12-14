@@ -1,9 +1,9 @@
-# Grove — Final Prisma Ownership Integrity & Validation Report
+﻿# Grove — Final Prisma Ownership Integrity & Validation Report
 
-**Date:** December 2026  
-**Prisma Version:** `7.10.1` (`@prisma/client@7.10.1`, `@prisma/adapter-pg@7.10.1`, `@better-auth/prisma-adapter@1.7.29`, `better-auth@1.7.29`)  
-**Schema:** [schema.prisma](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/schema.prisma)  
-**Notes:** [PRISMA_SCHEMA_NOTES.md](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/PRISMA_SCHEMA_NOTES.md)
+**Date:** December 2026
+**Prisma Version:** `7.10.1` (`@prisma/client@7.10.1`, `@prisma/adapter-pg@7.10.1`, `@better-auth/prisma-adapter@1.7.29`, `better-auth@1.7.29`)
+**Schema:** [schema.prisma](./schema.prisma)
+**Notes:** [PRISMA_SCHEMA_NOTES.md](./PRISMA_SCHEMA_NOTES.md)
 
 ---
 
@@ -85,4 +85,4 @@ All commands were executed against `schema.prisma` using `prisma.config.ts` (`Pr
 | `prisma migrate diff --from-empty --to-schema schema.prisma --script` | `0` | Emitted complete PostgreSQL DDL (714 lines) including `Device_id_userId_key`, `FocusSession_deviceId_userId_idx`, `FocusSession_deviceId_userId_fkey` (`ON DELETE RESTRICT`), `SessionDailySplit_sessionId_userId_fkey`, and `GroupMembership_single_owner_idx`. |
 
 ### Live Migration Status
-- **Not Executed:** Live migrations (`prisma migrate dev` / `prisma migrate deploy`) and the raw SQL `CHECK` constraints in [PRISMA_SCHEMA_NOTES.md](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/PRISMA_SCHEMA_NOTES.md) §5 were **not** run because no PostgreSQL / Neon database instance has been provisioned yet.
+- **Not Executed:** Live migrations (`prisma migrate dev` / `prisma migrate deploy`) and the raw SQL `CHECK` constraints in [PRISMA_SCHEMA_NOTES.md](./PRISMA_SCHEMA_NOTES.md) §5 were **not** run because no PostgreSQL / Neon database instance has been provisioned yet.

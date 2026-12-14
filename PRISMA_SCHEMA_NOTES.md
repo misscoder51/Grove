@@ -1,10 +1,10 @@
-# Grove — Prisma Schema Implementation Notes
+﻿# Grove — Prisma Schema Implementation Notes
 
-**Date:** December 2026  
-**Author:** Principal Database Engineer  
-**Prisma Version:** `7.10.1` (`@prisma/client@7.10.1`, `@better-auth/prisma-adapter@1.7.29`)  
-**Canonical Authorities:** `DATABASE_AUDIT_FINAL_V4.md` + Post-V4 Schema Hardening Corrections  
-**Schema & Config Files:** [schema.prisma](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/schema.prisma), [prisma.config.ts](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/prisma.config.ts), [package.json](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/package.json)
+**Date:** December 2026
+**Author:** Principal Database Engineer
+**Prisma Version:** `7.10.1` (`@prisma/client@7.10.1`, `@better-auth/prisma-adapter@1.7.29`)
+**Canonical Authorities:** `DATABASE_AUDIT_FINAL_V4.md` + Post-V4 Schema Hardening Corrections
+**Schema & Config Files:** [schema.prisma](./schema.prisma), [prisma.config.ts](./prisma.config.ts), [package.json](./package.json)
 
 ---
 
@@ -19,13 +19,13 @@
   - `dotenv`: `18.0.10`
 - **Generator & Datasource Configuration (Prisma 7):**
   - `generator client` uses `provider = "prisma-client"`, required `output = "./generated/prisma"`, and `previewFeatures = ["partialIndexes"]` (introduced in Prisma 7.4.0).
-  - `datasource db` declares `provider = "postgresql"` only. In Prisma 7, `url` and `directUrl` were removed from `schema.prisma` and moved into [prisma.config.ts](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/prisma.config.ts).
-  - [prisma.config.ts](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/prisma.config.ts) provides a single `datasource.url` for CLI migrations (`DIRECT_DATABASE_URL` / fallback), while the application runtime will supply the pooled `DATABASE_URL` via `@prisma/adapter-pg`.
+  - `datasource db` declares `provider = "postgresql"` only. In Prisma 7, `url` and `directUrl` were removed from `schema.prisma` and moved into [prisma.config.ts](./prisma.config.ts).
+  - [prisma.config.ts](./prisma.config.ts) provides a single `datasource.url` for CLI migrations (`DIRECT_DATABASE_URL` / fallback), while the application runtime will supply the pooled `DATABASE_URL` via `@prisma/adapter-pg`.
 - **Native Timestamp Precision Alignment:**
   - All `TIMESTAMPTZ` columns across both Better Auth and Grove models explicitly specify `@db.Timestamptz(6)` (PostgreSQL's native microsecond `TIMESTAMPTZ` precision).
   - `Profile.quietHoursStart` and `Profile.quietHoursEnd` explicitly specify `@db.Time(6)` (PostgreSQL's native `TIME` precision).
   - Calendar-bound local date columns use `@db.Date`.
-- **Placement Note:** When the Turborepo monorepo is scaffolded per [SOFTWARE_ARCHITECTURE.md](file:///c:/Users/EIE/OneDrive/Desktop/accountability%20tracker/docs/SOFTWARE_ARCHITECTURE.md), `schema.prisma` moves to `packages/database/prisma/schema.prisma` with `output = "../src/generated/prisma"` and `prisma.config.ts` updated accordingly.
+- **Placement Note:** When the Turborepo monorepo is scaffolded per [SOFTWARE_ARCHITECTURE.md](./docs/SOFTWARE_ARCHITECTURE.md), `schema.prisma` moves to `packages/database/prisma/schema.prisma` with `output = "../src/generated/prisma"` and `prisma.config.ts` updated accordingly.
 
 ---
 

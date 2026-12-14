@@ -22,6 +22,7 @@ credentials*.json
 
 # Generated artifacts that should be recreated
 generated/
+packages/database/src/generated/
 coverage/
 .nyc_output/
 
@@ -55,6 +56,7 @@ backup*.sql
 *.sqlite3
 *.db
 *.db-journal
+.local-pg/
 pgdata/
 postgres-data/
 redis-data/
